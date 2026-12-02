@@ -34,3 +34,4 @@ jobs:
             bootstrap/cache/*.php
             node_modules/**
             tests/**
+            vendor/**
