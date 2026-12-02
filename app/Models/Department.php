@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Department extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     use Auditable;
 
     protected $guarded = ['id'];

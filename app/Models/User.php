@@ -10,9 +10,10 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    use \App\Concerns\BelongsToCompany;
     use HasApiTokens, Notifiable;
 
-    protected $fillable = ['name', 'email', 'mobile', 'password', 'role', 'is_active', 'last_login_at', 'last_login_ip'];
+    protected $fillable = ['company_id', 'name', 'email', 'mobile', 'password', 'role', 'is_active', 'last_login_at', 'last_login_ip'];
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
@@ -35,9 +36,16 @@ class User extends Authenticatable
         return $this->hasMany(UserDevice::class);
     }
 
+    /** Company administrator (full access inside their own company). */
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';
+    }
+
+    /** SaaS owner - manages companies and plans, never sees tenant HR data screens. */
+    public function isPlatformAdmin(): bool
+    {
+        return $this->role === 'platform_admin' && $this->company_id === null;
     }
 
     public function hasRole(string ...$roles): bool
@@ -45,8 +53,18 @@ class User extends Authenticatable
         return in_array($this->role, $roles, true);
     }
 
+    /**
+     * Role permission AND subscription plan module must both allow it.
+     * e.g. HR Manager may open payroll, but only if the company's plan includes payroll.
+     */
     public function canAccess(string $module): bool
     {
+        if ($this->isPlatformAdmin()) {
+            return false;
+        }
+        if (! \App\Services\SubscriptionService::moduleAllowed($module)) {
+            return false;
+        }
         if ($this->isSuperAdmin()) {
             return true;
         }
@@ -58,7 +76,7 @@ class User extends Authenticatable
 
     public function roleLabel(): string
     {
-        return config("hrms.roles.{$this->role}", ucfirst($this->role));
+        return $this->role === 'platform_admin' ? 'Platform Admin' : config("hrms.roles.{$this->role}", ucfirst($this->role));
     }
 
     /** Is this user a reporting manager of at least one employee? */

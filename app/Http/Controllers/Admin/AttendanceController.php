@@ -84,7 +84,7 @@ class AttendanceController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
+            'employee_id' => 'required|tenant_exists:employees',
             'date' => 'required|date|before_or_equal:today',
             'check_in_at' => 'nullable|date_format:H:i',
             'check_out_at' => 'nullable|date_format:H:i',
@@ -106,6 +106,14 @@ class AttendanceController extends Controller
         $att->save();
 
         return back()->with('success', 'Attendance saved.');
+    }
+
+    /** Approve overtime so it is paid through the OT component (when the policy requires approval). */
+    public function approveOvertime(Request $request)
+    {
+        $data = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer']);
+        $n = Attendance::whereIn('id', $data['ids'])->where('overtime_minutes', '>', 0)->update(['overtime_approved' => true]);
+        return back()->with('success', "{$n} overtime record(s) approved.");
     }
 
     public function regularizations(Request $request)

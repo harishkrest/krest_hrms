@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialPass extends Model implements Approvable
 {
+    use \App\Concerns\BelongsToCompany;
     use HasApprovals;
 
     protected $guarded = ['id'];

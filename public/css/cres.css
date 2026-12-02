@@ -1,0 +1,130 @@
+/* =====================================================================
+   CRES theme for Krest HRMS
+   Navy + brass look of the CRES Jewellery ERP entry screens (UserMenu /
+   voucher entry pages): navy sidebar & topbar, brass accents, compact
+   label-over-field entry forms, toolbar buttons, dense grids.
+   To match your exact CRES stylesheet, change only the variables below
+   (or replace this file with your CRES CSS - class names are documented).
+   ===================================================================== */
+:root {
+    --cres-navy: #0f2a4a;
+    --cres-navy-2: #16375f;
+    --cres-navy-3: #1d4675;
+    --cres-brass: #b8892f;
+    --cres-brass-2: #d4a64a;
+    --cres-brass-soft: #f6ecd6;
+    --cres-bg: #eef1f6;
+    --cres-panel: #ffffff;
+    --cres-line: #d7dde8;
+    --cres-text: #1b2433;
+    --cres-muted: #64748b;
+    --cres-ok: #15803d;
+    --cres-bad: #b91c1c;
+    --cres-radius: 6px;
+    --cres-font: "Segoe UI", Tahoma, Inter, Arial, sans-serif;
+    --cres-input-h: 30px;
+    --sidebar-w: 236px;
+
+    /* Bootstrap bridge */
+    --bs-primary: var(--cres-navy-3);
+    --bs-primary-rgb: 29, 70, 117;
+    --bs-body-font-family: var(--cres-font);
+    --bs-body-font-size: .84rem;
+    --bs-body-bg: var(--cres-bg);
+    --bs-border-radius: var(--cres-radius);
+}
+
+body { font-family: var(--cres-font); background: var(--cres-bg); color: var(--cres-text); font-size: .84rem; }
+
+/* ---------- sidebar ---------- */
+.sidebar { width: var(--sidebar-w); background: linear-gradient(180deg, var(--cres-navy) 0%, #0b2140 100%); position: fixed; inset: 0 auto 0 0;
+           z-index: 1030; display: flex; flex-direction: column; transition: transform .2s; border-right: 3px solid var(--cres-brass); }
+.sidebar .brand { padding: .9rem 1.1rem; color: #fff; font-weight: 700; font-size: 1.25rem; letter-spacing: .6px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sidebar .brand i, .sidebar .brand .accent { color: var(--cres-brass-2); }
+.sidebar .brand small { display: block; font-size: .68rem; font-weight: 500; color: #9fb3d1; letter-spacing: .3px; }
+.sidebar .nav-scroll { overflow-y: auto; flex: 1; padding-bottom: 1rem; }
+.sidebar .nav-section { color: var(--cres-brass-2); font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; padding: .85rem 1.1rem .25rem; font-weight: 600; }
+.sidebar a.nav-link { color: #d5def0; padding: .42rem 1.1rem; display: flex; align-items: center; gap: .65rem; border-left: 3px solid transparent; font-size: .82rem; }
+.sidebar a.nav-link:hover { background: var(--cres-navy-2); color: #fff; }
+.sidebar a.nav-link.active { background: var(--cres-navy-3); color: #fff; border-left-color: var(--cres-brass-2); font-weight: 600; }
+.sidebar .user-box { border-top: 1px solid rgba(255,255,255,.1); padding: .7rem 1.1rem; color: #fff; }
+
+.main { margin-left: var(--sidebar-w); min-height: 100vh; }
+
+/* ---------- top bar ---------- */
+.topbar { background: var(--cres-navy); color: #fff; padding: .45rem 1.25rem; position: sticky; top: 0; z-index: 1020; border-bottom: 2px solid var(--cres-brass); }
+.topbar .search { max-width: 420px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: var(--cres-radius); }
+.topbar .search input { color: #fff; } .topbar .search input::placeholder { color: #b9c6dc; }
+.topbar .company-chip { background: var(--cres-brass-soft); color: var(--cres-navy); border-radius: 30px; padding: .15rem .7rem; font-weight: 600; font-size: .75rem; }
+.topbar .btn-light { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; }
+.content { padding: 1rem 1.25rem; }
+
+/* ---------- panels / cards ---------- */
+.card { border: 1px solid var(--cres-line); border-radius: var(--cres-radius); box-shadow: 0 1px 2px rgba(15,42,74,.06); }
+.card-header { background: linear-gradient(180deg, #fbfcfe, #f1f4f9); border-bottom: 1px solid var(--cres-line); font-weight: 600; color: var(--cres-navy);
+               border-radius: var(--cres-radius) var(--cres-radius) 0 0 !important; padding: .55rem .9rem; }
+.page-title { font-weight: 700; font-size: 1.15rem; margin: 0; color: var(--cres-navy); }
+.stat-card .icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.stat-card .value { font-size: 1.4rem; font-weight: 700; line-height: 1.1; color: var(--cres-navy); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--cres-brass-soft); color: var(--cres-navy); display: inline-flex; align-items: center;
+          justify-content: center; font-weight: 700; font-size: .78rem; object-fit: cover; }
+
+/* ---------- entry screen (CRES voucher / master layout) ---------- */
+.entry-screen { background: var(--cres-panel); border: 1px solid var(--cres-line); border-radius: var(--cres-radius); overflow: hidden; }
+.entry-head { background: var(--cres-navy); color: #fff; padding: .5rem .9rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+              border-bottom: 3px solid var(--cres-brass); }
+.entry-head h1, .entry-head .title { font-size: 1rem; font-weight: 700; margin: 0; letter-spacing: .3px; }
+.entry-head .meta { font-size: .74rem; color: #c8d4e8; }
+.entry-body { padding: .8rem .9rem; }
+.entry-foot { background: #f6f8fb; border-top: 1px solid var(--cres-line); padding: .5rem .9rem; display: flex; justify-content: flex-end; gap: .4rem; }
+
+fieldset.cres-group { border: 1px solid var(--cres-line); border-radius: var(--cres-radius); padding: .55rem .75rem .7rem; margin-bottom: .7rem; background: #fcfdff; }
+fieldset.cres-group > legend { float: none; width: auto; font-size: .72rem; font-weight: 700; color: var(--cres-brass); text-transform: uppercase;
+                                letter-spacing: .08em; padding: 0 .4rem; margin: 0; }
+
+.form-label, .entry-body label.form-label { font-size: .72rem; font-weight: 600; color: var(--cres-muted); margin-bottom: .15rem; text-transform: uppercase; letter-spacing: .02em; }
+.form-control, .form-select { min-height: var(--cres-input-h); padding: .2rem .5rem; font-size: .83rem; border-color: #c9d2e0; border-radius: 4px; }
+.form-control:focus, .form-select:focus { border-color: var(--cres-brass); box-shadow: 0 0 0 .15rem rgba(184,137,47,.2); background: #fffdf7; }
+.form-control[readonly] { background: #f2f4f8; }
+.form-check-input:checked { background-color: var(--cres-navy-3); border-color: var(--cres-navy-3); }
+.nav-tabs .nav-link { color: var(--cres-muted); font-weight: 600; font-size: .8rem; }
+.nav-tabs .nav-link.active { color: var(--cres-navy); border-top: 3px solid var(--cres-brass); }
+.nav-pills .nav-link { color: var(--cres-navy); font-size: .8rem; padding: .3rem .8rem; }
+.nav-pills .nav-link.active { background: var(--cres-navy-3); }
+
+/* toolbar buttons like CRES voucher screens: New | Save | Modify | Delete | Search | Print | Close */
+.cres-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; }
+.cres-toolbar .btn, .btn-cres { font-size: .78rem; font-weight: 600; padding: .28rem .75rem; border-radius: 4px; }
+.btn-primary { background: var(--cres-navy-3); border-color: var(--cres-navy-3); }
+.btn-primary:hover, .btn-primary:focus { background: var(--cres-navy); border-color: var(--cres-navy); }
+.btn-brass { background: var(--cres-brass); border-color: var(--cres-brass); color: #fff; }
+.btn-brass:hover { background: #9e7425; color: #fff; }
+.btn-outline-primary { color: var(--cres-navy-3); border-color: var(--cres-navy-3); }
+.btn-outline-primary:hover { background: var(--cres-navy-3); border-color: var(--cres-navy-3); }
+
+/* ---------- grids ---------- */
+.table { font-size: .8rem; }
+.table > :not(caption) > * > * { padding: .4rem .55rem; }
+.table thead th { font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: #fff; background: var(--cres-navy-2); font-weight: 600; border-color: var(--cres-navy-2); white-space: nowrap; }
+.table-hover tbody tr:hover > * { background: var(--cres-brass-soft); }
+.table-sm > :not(caption) > * > * { padding: .28rem .45rem; }
+
+/* ---------- wizard ---------- */
+.wizard-step { display: flex; flex-direction: column; align-items: center; gap: .25rem; flex: 1; position: relative; color: #8592a8; font-size: .78rem; }
+.wizard-step .dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #cfd8e6; display: flex; align-items: center; justify-content: center; background: #fff; font-weight: 700; z-index: 1; }
+.wizard-step.done .dot, .wizard-step.current .dot { background: var(--cres-navy-3); border-color: var(--cres-brass); color: #fff; }
+.wizard-step.current { color: var(--cres-navy); font-weight: 700; }
+.wizard-step:not(:last-child)::after { content: ''; position: absolute; top: 14px; left: 50%; width: 100%; border-top: 2px dashed #cfd8e6; }
+
+/* ---------- login / register entry screen ---------- */
+.cres-auth { min-height: 100vh; display: flex; background: var(--cres-bg); }
+.cres-auth .brand-side { flex: 1; background: linear-gradient(160deg, var(--cres-navy) 0%, #0a1d36 100%); color: #fff; display: flex; flex-direction: column;
+                         justify-content: center; padding: 3rem; border-right: 4px solid var(--cres-brass); }
+.cres-auth .brand-side h1 { font-weight: 800; font-size: 2.4rem; letter-spacing: 1px; } .cres-auth .brand-side h1 span { color: var(--cres-brass-2); }
+.cres-auth .brand-side li { margin: .35rem 0; color: #cdd8ea; }
+.cres-auth .form-side { width: 460px; max-width: 100%; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.cres-auth .login-box { width: 100%; background: #fff; border: 1px solid var(--cres-line); border-radius: var(--cres-radius); overflow: hidden; box-shadow: 0 8px 30px rgba(15,42,74,.12); }
+@media (max-width: 900px) { .cres-auth .brand-side { display: none; } .cres-auth .form-side { width: 100%; } }
+
+@media (max-width: 991px) { .sidebar { transform: translateX(-100%); } .sidebar.show { transform: none; } .main { margin-left: 0; } }
+@media print { .sidebar, .topbar, .no-print { display: none !important; } .main { margin: 0; } .content { padding: 0; } body { background: #fff; } }

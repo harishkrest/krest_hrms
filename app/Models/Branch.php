@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Branch extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     use Auditable;
 
     protected $guarded = ['id'];
@@ -17,7 +18,6 @@ class Branch extends Model
         'pt_applicable' => 'boolean', 'lwf_applicable' => 'boolean', 'is_active' => 'boolean',
     ];
 
-    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
     public function employees(): HasMany { return $this->hasMany(Employee::class); }
 
     public function hasGeofence(): bool

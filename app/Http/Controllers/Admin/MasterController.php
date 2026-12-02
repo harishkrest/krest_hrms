@@ -106,9 +106,10 @@ abstract class MasterController extends Controller
         $rules = [];
         foreach ($this->fields() as $name => $f) {
             $r = $f['rules'] ?? 'nullable';
-            if (is_string($r) && $model) {
-                // unique:table,column  ->  ignore current id on update
-                $r = preg_replace('/unique:([a-z_]+),([a-z_]+)/', 'unique:$1,$2,'.$model->getKey(), $r);
+            if (is_string($r)) {
+                // unique:table,column -> unique within this company, ignoring the current row on update
+                $ignore = $model ? $model->getKey() : 'NULL';
+                $r = preg_replace('/unique:([a-z_]+),([a-z_]+)/', 'unique:$1,$2,'.$ignore.',id,company_id,'.$this->companyId(), $r);
             }
             if (($f['type'] ?? 'text') === 'checkbox') {
                 continue;

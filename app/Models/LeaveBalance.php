@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveBalance extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     protected $guarded = ['id'];
     protected $casts = ['opening' => 'float', 'credited' => 'float', 'used' => 'float', 'adjusted' => 'float'];
 

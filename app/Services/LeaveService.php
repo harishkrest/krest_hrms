@@ -45,7 +45,10 @@ class LeaveService
                 $b = $this->balance($e, $t);
                 return [
                     'id' => $t->id, 'code' => $t->code, 'name' => $t->name, 'color' => $t->color,
-                    'is_paid' => $t->is_paid, 'allow_half_day' => $t->allow_half_day,
+                    'is_paid' => $t->is_paid, 'allow_half_day' => (bool) $t->halfSessions(),
+                    'half_sessions' => $t->halfSessions(),
+                    'max_advance_days' => $t->max_advance_days, 'max_backdated_days' => $t->allow_backdated ? $t->max_backdated_days : 0,
+                    'min_days' => $t->min_days, 'max_days' => $t->max_consecutive_days,
                     'total' => round($b->opening + $b->credited + $b->adjusted, 1),
                     'used' => $b->used, 'pending' => $this->pendingDays($e, $t),
                     'balance' => $b->available,
@@ -104,7 +107,7 @@ class LeaveService
         $days = 0;
         foreach (CarbonPeriod::create($from, $to) as $d) {
             $off = ($e->shift && $e->shift->isWeeklyOff($d)) || in_array($d->toDateString(), $holidays, true);
-            if (! $off || $type->sandwich_rule) {
+            if (! $off || $type->sandwich_rule || $type->count_holidays_in_leave) {
                 $days++;
             }
         }
@@ -117,15 +120,36 @@ class LeaveService
         $from = Carbon::parse($data['from_date'])->startOfDay();
         $to = Carbon::parse($data['to_date'] ?? $data['from_date'])->startOfDay();
         $half = (bool) ($data['is_half_day'] ?? false);
+        $session = $half ? ($data['half_day_session'] ?? 'first') : null;
 
         $errors = [];
+        $today = today();
         if ($to->lt($from)) $errors['to_date'] = 'To date cannot be before from date.';
-        if (! $type->appliesTo($e)) $errors['leave_type_id'] = 'This leave type is not applicable to you.';
-        if ($half && ! $type->allow_half_day) $errors['is_half_day'] = 'Half-day is not allowed for this leave type.';
-        if ($half && ! $from->equalTo($to)) $errors['is_half_day'] = 'Half-day leave must be a single date.';
-        if (! $type->allow_backdated && $from->lt(today())) $errors['from_date'] = 'Backdated leave is not allowed.';
-        if ($type->advance_notice_days && $from->lt(today()->addDays($type->advance_notice_days))) {
+        if ($reason = $type->ineligibleReason($e)) $errors['leave_type_id'] = $reason;
+        if ($half) {
+            if (! $type->halfSessions()) $errors['is_half_day'] = 'Half-day is not allowed for this leave type (full day only).';
+            elseif (! in_array($session, $type->halfSessions(), true)) $errors['half_day_session'] = ucfirst($session).'-half leave is not allowed for this leave type.';
+            if (! $from->equalTo($to)) $errors['is_half_day'] = 'Half-day leave must be a single date.';
+        }
+        // How many days after the leave date an application may still be submitted
+        if ($from->lt($today)) {
+            $back = (int) $from->diffInDays($today);
+            if (! $type->allow_backdated) $errors['from_date'] = 'Backdated leave is not allowed for this leave type.';
+            elseif ($type->max_backdated_days !== null && $back > $type->max_backdated_days) {
+                $errors['from_date'] = "Leave can be applied at most {$type->max_backdated_days} day(s) after the leave date.";
+            }
+        }
+        // How many days in advance (minimum notice / maximum ahead)
+        if ($type->advance_notice_days && $from->lt($today->copy()->addDays($type->advance_notice_days))) {
             $errors['from_date'] = "Apply at least {$type->advance_notice_days} day(s) in advance.";
+        }
+        if ($type->max_advance_days !== null && $from->gt($today->copy()->addDays($type->max_advance_days))) {
+            $errors['from_date'] = "This leave can be applied at most {$type->max_advance_days} day(s) in advance.";
+        }
+        if ($type->max_applications_per_month) {
+            $n = LeaveApplication::where('employee_id', $e->id)->where('leave_type_id', $type->id)->whereIn('status', ['pending', 'approved'])
+                ->whereYear('from_date', $from->year)->whereMonth('from_date', $from->month)->count();
+            if ($n >= $type->max_applications_per_month) $errors['leave_type_id'] = "Only {$type->max_applications_per_month} {$type->name} application(s) allowed per month.";
         }
         if ($type->requires_document && empty($data['document_path'])) {
             $errors['document'] = 'A supporting document is required.';
@@ -137,11 +161,16 @@ class LeaveService
             throw ValidationException::withMessages(['from_date' => 'Selected dates are all weekly offs / holidays.']);
         }
         if ($type->max_consecutive_days && $days > $type->max_consecutive_days) {
-            throw ValidationException::withMessages(['to_date' => "Maximum {$type->max_consecutive_days} consecutive days allowed."]);
+            throw ValidationException::withMessages(['to_date' => "Maximum {$type->max_consecutive_days} day(s) per application."]);
+        }
+        if ($type->min_days && $days < $type->min_days) {
+            throw ValidationException::withMessages(['to_date' => "Minimum {$type->min_days} day(s) per application."]);
         }
 
+        // A first-half and a second-half leave may share a date; anything else may not overlap.
         $overlap = LeaveApplication::where('employee_id', $e->id)->whereIn('status', ['pending', 'approved'])
-            ->whereDate('from_date', '<=', $to)->whereDate('to_date', '>=', $from)->exists();
+            ->whereDate('from_date', '<=', $to)->whereDate('to_date', '>=', $from)
+            ->get()->contains(fn ($l) => ! ($half && $l->is_half_day && $l->half_day_session !== $session));
         if ($overlap) {
             throw ValidationException::withMessages(['from_date' => 'You already have leave applied for these dates.']);
         }
@@ -157,7 +186,7 @@ class LeaveService
             $app = LeaveApplication::create([
                 'employee_id' => $e->id, 'leave_type_id' => $type->id,
                 'from_date' => $from, 'to_date' => $to, 'is_half_day' => $half,
-                'half_day_session' => $half ? ($data['half_day_session'] ?? 'first') : null,
+                'half_day_session' => $session,
                 'days' => $days, 'reason' => $data['reason'], 'document_path' => $data['document_path'] ?? null,
                 'status' => 'pending',
             ]);

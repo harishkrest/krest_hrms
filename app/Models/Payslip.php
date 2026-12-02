@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payslip extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     protected $guarded = ['id'];
     protected $casts = [
         'paid_days' => 'float', 'lop_days' => 'float', 'monthly_gross' => 'float',

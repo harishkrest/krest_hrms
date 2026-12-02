@@ -13,9 +13,14 @@ php artisan storage:link
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Scheduler (auto check-out at 23:55): add `* * * * * php /path/artisan schedule:run` to cron.
+Scheduler: add `* * * * * php /path/artisan schedule:run` to cron (device sync every minute,
+auto check-out, subscription expiry).
+
+> v2 feature guide: see `../V2-UPDATE.md`.
 
 ### Demo logins (password `password`)
+
+Company **KR100001 – Krest Technologies** (Business plan, 500 employees):
 
 | Login | Role | Use |
 |---|---|---|
@@ -24,6 +29,9 @@ Scheduler (auto check-out at 23:55): add `* * * * * php /path/artisan schedule:r
 | manager@krest.local | Reporting Manager (Neha Kapoor) | Web approvals + app manager tab |
 | rahul@krest.local / `EMP001` / `9876500002` | Employee | App |
 | security@krest.local | Security Guard | Web gate screens + app security tab |
+
+Company **KR100002 – Sunrise Retail** (Starter trial, 25 employees): `admin@sunrise.local`.
+Platform owner (Company ID blank): `owner@krest.cloud`.
 
 ## What's included (PRD phases 1–5)
 
@@ -74,5 +82,15 @@ Every success response: `{ "success": true, "message": "...", "data": ... }`. Va
 | POST | /security/scan | `code` – `VS-…` visitor pass or `GP-…` gate pass (toggles in/out) |
 | GET/POST | /security/gate-passes?status= · /security/gate-passes/{id}/out · /return | gate pass verification |
 
+### v2 additions to the API
+- `POST /auth/login` now requires `company_id`; the user payload has `company {id,name,logo_url}` and
+  `features {attendance_mode, leave, payroll, gate}`.
+- `GET /attendance/geofence` returns `mode, qr_required, geofence_on_checkout, selfie_mode, gps_max_accuracy_m`.
+- `POST /attendance/check-in|check-out` accepts `qr_code` (required in QR mode).
+- `POST /leave/applications` accepts `half_day_session` = `first|second`; `/leave/types` returns `half_sessions`, limits.
+- All authenticated routes: `tenant`, `subscribed` (402 when expired), `module:*` (403 when not in plan).
+- Device endpoints (no auth, machine serial + company check): `/iclock/cdata`, `/iclock/getrequest`, `/iclock/devicecmd`.
+- Kiosk: `GET /kiosk/{token}` (page) and `/kiosk/{token}/code` (current QR, JSON).
+
 ## Next phases (from the PRD, not in this drop)
-Recruitment & onboarding, loans/advances, reimbursements & travel, performance/appraisal, LMS, assets, helpdesk, F&F settlement, TDS/Form 16, push delivery (FCM/APNs – hook in `NotificationService::send`), AI assistant.
+Recruitment & onboarding, loans/advances, reimbursements & travel, performance/appraisal, LMS, assets, helpdesk, push delivery (FCM/APNs – hook in `NotificationService::send`), AI assistant.

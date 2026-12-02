@@ -22,11 +22,12 @@
                 @foreach ($branches as $b)<option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>@endforeach</select></div>
             <div class="col"><input name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search employee"></div>
             <input type="hidden" name="filter" value="{{ request('filter') }}">
+            <div class="col-auto"><button form="otForm" class="btn btn-sm btn-outline-success"><i class="bi bi-check2-square"></i> Approve ticked OT</button></div>
             <div class="col-auto"><button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#manualModal"><i class="bi bi-pencil"></i> Manual Entry</button></div>
         </form>
     </div>
     <div class="table-responsive"><table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Employee</th><th>Shift</th><th>Check-in</th><th>Check-out</th><th>Worked</th><th>Late</th><th>Location</th><th>Source</th><th>Status</th></tr></thead>
+        <thead><tr><th>Employee</th><th>Shift</th><th>Check-in</th><th>Check-out</th><th>Worked</th><th>Late</th><th>OT</th><th>Location</th><th>Source</th><th>Status</th></tr></thead>
         <tbody>@forelse ($rows as $r)
             @php $a = $r['att']; $e = $r['employee']; @endphp
             <tr>
@@ -37,7 +38,13 @@
                 <td>{{ $a?->check_out_at?->format('h:i A') ?? '-' }}@if ($a?->auto_checked_out) <span class="badge bg-secondary">auto</span>@endif</td>
                 <td>{{ $a?->check_out_at ? $a->workedHoursLabel() : '-' }}</td>
                 <td>{!! $a?->late_minutes ? '<span class="text-warning fw-medium">'.$a->late_minutes.' min</span>' : '-' !!}</td>
-                <td class="small">@if ($a?->check_in_lat)
+                <td class="small text-nowrap">@if ($a?->overtime_minutes > 0)
+                        @if ($a->overtime_approved)<span class="text-success">{{ intdiv($a->overtime_minutes, 60) }}h {{ $a->overtime_minutes % 60 }}m ✓</span>
+                        @else<label><input type="checkbox" class="form-check-input" name="ids[]" value="{{ $a->id }}" form="otForm"> {{ intdiv($a->overtime_minutes, 60) }}h {{ $a->overtime_minutes % 60 }}m</label>@endif
+                    @else - @endif</td>
+                <td class="small">@if ($a?->point)<i class="bi bi-qr-code"></i> {{ $a->point->name }}<br>@endif
+                    @if ($a?->device_id)<i class="bi bi-fingerprint"></i> machine<br>@endif
+                    @if ($a?->check_in_lat)
                         <a href="https://maps.google.com/?q={{ $a->check_in_lat }},{{ $a->check_in_lng }}" target="_blank" class="{{ $a->outside_geofence ? 'text-danger' : 'text-success' }}">
                             <i class="bi bi-geo-alt"></i> {{ $a->outside_geofence ? $a->check_in_distance_m.' m away' : ($a->checkInBranch?->name ?? 'In fence') }}</a>
                         @if ($a->poor_gps_accuracy)<span class="badge bg-warning text-dark">±{{ (int) $a->check_in_accuracy }}m</span>@endif
@@ -46,9 +53,11 @@
                 <td>@if ($a?->check_in_at)<span class="badge bg-success-subtle text-success">{{ str_replace('_', ' ', $a->status) }}</span>
                     @else<span class="badge bg-secondary-subtle text-secondary">Not marked</span>@endif</td>
             </tr>
-        @empty <tr><td colspan="9" class="text-center text-muted py-5">No employees.</td></tr> @endforelse</tbody>
+        @empty <tr><td colspan="10" class="text-center text-muted py-5">No employees.</td></tr> @endforelse</tbody>
     </table></div>
 </div>
+
+<form id="otForm" method="POST" action="{{ route('attendance.overtime') }}">@csrf</form>
 
 <div class="modal fade" id="manualModal" tabindex="-1"><div class="modal-dialog">
     <form method="POST" action="{{ route('attendance.store') }}" class="modal-content">@csrf

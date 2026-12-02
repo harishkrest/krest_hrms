@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Attendance;
+use App\Models\AttendancePoint;
+use App\Models\AttendancePolicy;
 use App\Models\AttendanceRegularization;
+use App\Models\Branch;
 use App\Services\ApprovalService;
 use App\Services\AttendanceService;
 use App\Services\GeoFenceService;
@@ -12,20 +15,45 @@ use Illuminate\Support\Carbon;
 
 class AttendanceController extends ApiController
 {
-    /** Geofence the app draws on the map before check-in. */
+    /**
+     * What the app needs before check-in: policy mode (QR + geofence), the
+     * permitted gates/branches to draw on the map and the current distance.
+     */
     public function geofence(Request $request, GeoFenceService $geo)
     {
         $e = $this->employee($request);
-        $data = ['branches' => [], 'is_field_employee' => $e->is_field_employee, 'selfie_required' => $e->selfie_required];
-        $branches = $e->allow_any_branch ? $e->company->branches()->where('is_active', true)->get() : collect([$e->branch])->filter();
-        foreach ($branches as $b) {
-            if ($b->hasGeofence()) {
-                $data['branches'][] = ['id' => $b->id, 'name' => $b->name, 'latitude' => $b->latitude, 'longitude' => $b->longitude, 'radius_m' => $b->geofence_radius_m];
+        $policy = AttendancePolicy::current();
+        $data = [
+            'mode' => $policy->mobile_mode,                 // qr_geofence | geofence | disabled
+            'qr_required' => $policy->requiresQr(),
+            'geofence_on_checkout' => $policy->geofence_on_checkout,
+            'selfie_mode' => $e->selfie_required ? 'both' : $policy->selfie_mode,
+            'selfie_required' => $e->selfie_required || $policy->selfie_mode !== 'none',
+            'gps_max_accuracy_m' => $policy->gps_max_accuracy_m,
+            'is_field_employee' => $e->is_field_employee,
+            'branches' => [],
+            'current' => null,
+        ];
+
+        $branchIds = $e->allow_any_branch ? Branch::where('is_active', true)->pluck('id') : collect([$e->branch_id])->filter();
+        if ($policy->requiresQr()) {
+            foreach (AttendancePoint::with('branch')->whereIn('branch_id', $branchIds)->where('is_active', true)->get() as $p) {
+                if ($p->lat() === null) continue;
+                $data['branches'][] = ['id' => $p->id, 'name' => $p->branch->name.' · '.$p->name, 'latitude' => $p->lat(), 'longitude' => $p->lng(), 'radius_m' => $p->radius()];
+            }
+        } else {
+            foreach (Branch::whereIn('id', $branchIds)->get() as $b) {
+                if ($b->hasGeofence()) {
+                    $data['branches'][] = ['id' => $b->id, 'name' => $b->name, 'latitude' => $b->latitude, 'longitude' => $b->longitude, 'radius_m' => $b->geofence_radius_m];
+                }
             }
         }
-        if ($request->filled(['latitude', 'longitude'])) {
-            $r = $geo->check($e, (float) $request->latitude, (float) $request->longitude);
-            $data['current'] = ['within' => $r['within'], 'distance_m' => $r['distance_m'], 'branch' => $r['branch']?->name];
+
+        if ($request->filled(['latitude', 'longitude']) && $data['branches']) {
+            $lat = (float) $request->latitude;
+            $lng = (float) $request->longitude;
+            $nearest = collect($data['branches'])->map(fn ($f) => $f + ['d' => (int) round($geo->distance($lat, $lng, $f['latitude'], $f['longitude']))])->sortBy('d')->first();
+            $data['current'] = ['within' => $nearest['d'] <= $nearest['radius_m'], 'distance_m' => $nearest['d'], 'branch' => $nearest['name'], 'radius_m' => $nearest['radius_m']];
         }
         return $this->ok($data);
     }
@@ -33,14 +61,14 @@ class AttendanceController extends ApiController
     public function checkIn(Request $request, AttendanceService $svc)
     {
         $loc = $this->location($request);
-        $r = $svc->checkIn($this->employee($request), $loc, $request->file('selfie'), 'mobile', $request->input('device_info'));
+        $r = $svc->checkIn($this->employee($request), $loc, $request->file('selfie'), 'mobile', $request->input('device_info'), $request->input('qr_code'));
         return $this->ok($this->result($r), 'Checked In');
     }
 
     public function checkOut(Request $request, AttendanceService $svc)
     {
         $loc = $this->location($request);
-        $r = $svc->checkOut($this->employee($request), $loc, $request->file('selfie'));
+        $r = $svc->checkOut($this->employee($request), $loc, $request->file('selfie'), 'mobile', $request->input('qr_code'));
         return $this->ok($this->result($r), 'Checked Out');
     }
 
@@ -62,8 +90,9 @@ class AttendanceController extends ApiController
     public function regularize(Request $request, ApprovalService $approvals)
     {
         $e = $this->employee($request);
+        $policy = AttendancePolicy::current();
         $data = $request->validate([
-            'date' => 'required|date|before_or_equal:today|after:'.today()->subDays(30)->toDateString(),
+            'date' => 'required|date|before_or_equal:today|after_or_equal:'.today()->subDays($policy->regularization_days_back)->toDateString(),
             'type' => 'required|in:missing_in,missing_out,both',
             'check_in_time' => 'nullable|required_if:type,missing_in,both|date_format:H:i',
             'check_out_time' => 'nullable|required_if:type,missing_out,both|date_format:H:i',
@@ -72,6 +101,11 @@ class AttendanceController extends ApiController
             'proof' => 'nullable|file|max:4096|mimes:jpg,jpeg,png,pdf',
         ]);
         $d = Carbon::parse($data['date']);
+        $used = AttendanceRegularization::where('employee_id', $e->id)->whereIn('status', ['pending', 'approved'])
+            ->whereYear('date', $d->year)->whereMonth('date', $d->month)->count();
+        if ($policy->regularization_monthly_limit && $used >= $policy->regularization_monthly_limit) {
+            return $this->fail("Monthly regularisation limit ({$policy->regularization_monthly_limit}) reached.");
+        }
         $reg = AttendanceRegularization::create([
             'employee_id' => $e->id, 'date' => $d, 'type' => $data['type'],
             'requested_check_in' => ! empty($data['check_in_time']) ? $d->copy()->setTimeFromTimeString($data['check_in_time']) : null,
@@ -90,6 +124,7 @@ class AttendanceController extends ApiController
             'longitude' => 'required|numeric|between:-180,180',
             'accuracy' => 'nullable|numeric|min:0',
             'is_mock' => 'nullable|boolean',
+            'qr_code' => 'nullable|string|max:120',
             'selfie' => 'nullable|image|max:4096',
         ]);
         return [
@@ -105,8 +140,10 @@ class AttendanceController extends ApiController
         $a = $r['attendance']->load('checkInBranch');
         return $a->toApiArray() + [
             'within_geofence' => $r['fence']['within'],
+            'gate' => $r['fence']['point']?->name,
             'distance_m' => $r['fence']['distance_m'],
-            'location_name' => $r['fence']['within'] && $r['fence']['branch'] ? 'You are at '.$r['fence']['branch']->name : 'Outside office location',
+            'location_name' => $r['fence']['point'] ? 'Verified at '.$r['fence']['branch']->name.' · '.$r['fence']['point']->name
+                : ($r['fence']['within'] && $r['fence']['branch'] ? 'You are at '.$r['fence']['branch']->name : 'Outside office location'),
         ];
     }
 }

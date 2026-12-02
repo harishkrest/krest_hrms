@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class StatutoryRule extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     protected $guarded = ['id'];
     protected $casts = ['config' => 'array', 'effective_from' => 'date', 'effective_to' => 'date', 'is_active' => 'boolean'];
 

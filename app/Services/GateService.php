@@ -29,7 +29,7 @@ class GateService
             'company_name' => 'nullable|string|max:120',
             'visitor_type' => 'nullable|in:'.implode(',', array_keys(config('hrms.visitor_types'))),
             'purpose' => 'required|string|max:150',
-            'host_employee_id' => 'required|exists:employees,id',
+            'host_employee_id' => 'required|tenant_exists:employees',
             'visitor_count' => 'nullable|integer|min:1|max:50',
             'vehicle_number' => 'nullable|string|max:20',
             'material_carried' => 'nullable|string|max:200',

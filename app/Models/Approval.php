@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Approval extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     protected $guarded = ['id'];
     protected $casts = ['acted_at' => 'datetime'];
 

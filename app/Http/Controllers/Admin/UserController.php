@@ -24,8 +24,8 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:120',
-            'email' => 'required|email|unique:users,email',
-            'mobile' => 'nullable|string|max:20|unique:users,mobile',
+            'email' => ['required', 'email', Rule::unique('users')->where('company_id', $this->companyId())],
+            'mobile' => ['nullable', 'string', 'max:20', Rule::unique('users')->where('company_id', $this->companyId())],
             'role' => ['required', Rule::in(array_keys(config('hrms.roles')))],
             'password' => 'required|string|min:8',
         ]);
@@ -37,8 +37,8 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:120',
-            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
-            'mobile' => ['nullable', 'string', 'max:20', Rule::unique('users')->ignore($user->id)],
+            'email' => ['required', 'email', Rule::unique('users')->where('company_id', $this->companyId())->ignore($user->id)],
+            'mobile' => ['nullable', 'string', 'max:20', Rule::unique('users')->where('company_id', $this->companyId())->ignore($user->id)],
             'role' => ['required', Rule::in(array_keys(config('hrms.roles')))],
             'password' => 'nullable|string|min:8',
         ]);

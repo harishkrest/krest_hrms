@@ -90,18 +90,57 @@
                         <td>{{ $p->run->status }}</td><td><a href="{{ route('payslips.show', $p) }}" target="_blank">View</a></td></tr>
                 @empty <tr><td colspan="5" class="text-muted text-center py-3">No payslips yet.</td></tr> @endforelse</tbody></table>
         </div></div>
-        <div class="col-lg-5"><form method="POST" action="{{ route('employees.salary.store', $e) }}" class="card">@csrf
-            <div class="card-header">Add salary revision</div>
-            <div class="card-body row g-3">
-                <x-field name="salary_structure_id" label="Structure" col="12" :value="$current?->salary_structure_id ?? $e->grade?->salary_structure_id" :options="$structures->pluck('name', 'id')->all()" required/>
-                <x-field name="monthly_gross" label="Monthly Gross" type="number" step="0.01" col="6" :value="$current?->monthly_gross" required/>
-                <x-field name="annual_ctc" label="Annual CTC" type="number" step="0.01" col="6" :value="$current?->annual_ctc" required/>
-                <x-field name="effective_from" label="Effective From" type="date" col="6" :value="today()->startOfMonth()" required/>
-                <x-field name="revision_type" label="Type" col="6" :value="'increment'" :options="['increment' => 'Increment', 'promotion' => 'Promotion', 'correction' => 'Correction', 'joining' => 'Joining']" required/>
-                <x-field name="remarks" label="Remarks" col="12"/>
-                <div class="col-12 small text-muted">Grade {{ $e->grade?->code }} band: ₹{{ number_format($e->grade?->min_salary) }} - ₹{{ number_format($e->grade?->max_salary) }} p.a.</div>
+        <div class="col-lg-5">
+            @if ($breakup)
+            <div class="card entry-screen"><div class="entry-head">Current salary breakup <span class="small opacity-75">· {{ $breakup['salary']->structure?->name }} @if ($breakup['salary']->is_customised)<span class="badge bg-warning text-dark">customised</span>@endif</span></div>
+                <table class="table table-sm mb-0">
+                    @foreach (['earning' => 'Earnings', 'deduction' => 'Deductions', 'employer' => 'Employer contributions'] as $t => $lbl)
+                        <tr class="table-light"><th colspan="2">{{ $lbl }}</th></tr>
+                        @foreach (collect($breakup['lines'])->where('type', $t) as $l)
+                            <tr><td>{{ $l['name'] }} <span class="small text-muted">{{ $l['code'] }}</span></td><td class="text-end">₹{{ number_format($l['amount'], 2) }}</td></tr>
+                        @endforeach
+                    @endforeach
+                    <tr class="fw-bold"><td>Gross / Net take-home</td><td class="text-end">₹{{ number_format($breakup['gross']) }} / ₹{{ number_format($breakup['net']) }}</td></tr>
+                    <tr class="fw-bold"><td>Monthly cost to company</td><td class="text-end">₹{{ number_format($breakup['gross'] + $breakup['employer']) }}</td></tr>
+                </table>
             </div>
-            <div class="card-footer bg-white text-end"><button class="btn btn-primary btn-sm">Save revision</button></div>
+            @endif
+        </div>
+
+        @if ($breakup)
+        <div class="col-12"><form method="POST" action="{{ route('employees.salary.customise', [$e, $breakup['salary']]) }}" class="card entry-screen">@csrf @method('PUT')
+            <div class="entry-head">Customise salary components for {{ $e->full_name }} (current salary record)</div>
+            <div class="entry-body">
+                <input type="hidden" name="salary_structure_id" value="{{ $breakup['salary']->salary_structure_id }}">
+                <input type="hidden" name="monthly_gross" value="{{ $breakup['salary']->monthly_gross }}">
+                <input type="hidden" name="annual_ctc" value="{{ $breakup['salary']->annual_ctc }}">
+                <input type="hidden" name="branch_id" value="{{ $e->branch_id }}">
+                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="pf_on_actual_wages" value="1" id="pfa" @checked($breakup['salary']->pf_on_actual_wages)>
+                    <label class="form-check-label" for="pfa">PF on actual wages (no ₹15,000 ceiling)</label></div>
+                @include('employees._salary_components', ['structures' => $structures->load('items.component'), 'components' => $components,
+                    'overrides' => $breakup['salary']->components, 'employeeId' => $e->id, 'formId' => 'salCustom'])
+            </div>
+            <div class="entry-foot text-end"><button class="btn btn-brass btn-sm"><i class="bi bi-save"></i> Save customisation</button></div>
+        </form></div>
+        @endif
+
+        <div class="col-12"><form method="POST" action="{{ route('employees.salary.store', $e) }}" class="card entry-screen">@csrf
+            <div class="entry-head">Add salary revision (direct)</div>
+            <div class="entry-body"><div class="row g-3">
+                <x-field name="salary_structure_id" label="Structure" col="3" :value="$current?->salary_structure_id ?? $e->grade?->salary_structure_id" :options="$structures->pluck('name', 'id')->all()" required/>
+                <x-field name="monthly_gross" label="Monthly Gross" type="number" step="0.01" col="2" :value="$current?->monthly_gross" required/>
+                <x-field name="annual_ctc" label="Annual CTC" type="number" step="0.01" col="2" :value="$current?->annual_ctc" required/>
+                <x-field name="effective_from" label="Effective From" type="date" col="2" :value="today()->startOfMonth()" required/>
+                <x-field name="revision_type" label="Type" col="3" :value="'increment'" :options="['increment' => 'Increment', 'promotion' => 'Promotion', 'correction' => 'Correction', 'joining' => 'Joining']" required/>
+                <x-field name="remarks" label="Remarks" col="9"/>
+                <x-field name="pf_on_actual_wages" label="PF on actual wages" type="checkbox" col="3" :value="$current?->pf_on_actual_wages"/>
+                <input type="hidden" name="branch_id" value="{{ $e->branch_id }}">
+                <div class="col-12 small text-muted">Grade {{ $e->grade?->code }} band: ₹{{ number_format($e->grade?->min_salary) }} - ₹{{ number_format($e->grade?->max_salary) }} p.a.
+                    For increments that need approval and arrears, use <a href="{{ route('salary-revisions.index', ['employee_id' => $e->id]) }}">Salary Revisions</a>.</div>
+                <div class="col-12">@include('employees._salary_components', ['structures' => $structures->load('items.component'), 'components' => $components,
+                    'overrides' => $current?->components, 'employeeId' => $e->id, 'formId' => 'salRevise'])</div>
+            </div></div>
+            <div class="entry-foot text-end"><button class="btn btn-primary btn-sm">Save revision</button></div>
         </form></div>
     </div></div>
 

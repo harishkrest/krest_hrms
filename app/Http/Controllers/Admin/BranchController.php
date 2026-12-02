@@ -28,7 +28,7 @@ class BranchController extends MasterController
             'longitude' => ['label' => 'Longitude', 'type' => 'number', 'step' => 'any', 'rules' => 'nullable|numeric|between:-180,180', 'col' => 4],
             'geofence_radius_m' => ['label' => 'Geofence Radius (m)', 'type' => 'number', 'rules' => 'required|integer|min:10|max:50000', 'col' => 4],
             'hr_manager_id' => ['label' => 'Branch HR Manager', 'type' => 'select', 'col' => 6,
-                'options' => User::whereIn('role', ['hr_manager', 'super_admin'])->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:users,id'],
+                'options' => User::whereIn('role', ['hr_manager', 'super_admin'])->pluck('name', 'id')->all(), 'rules' => 'nullable|tenant_exists:users'],
             'pt_applicable' => ['label' => 'Professional Tax applicable', 'type' => 'checkbox', 'col' => 3],
             'lwf_applicable' => ['label' => 'LWF applicable', 'type' => 'checkbox', 'col' => 3],
             'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'col' => 3, 'default' => true],

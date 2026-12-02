@@ -15,6 +15,7 @@ class SalaryStructureItem extends Model
         'percent_of_gross' => '% of monthly gross',
         'formula'          => 'Formula',
         'balance'          => 'Balancing figure (Gross - other earnings)',
+        'statutory'        => 'Statutory engine (EPF / ESIC / PT / LWF / TDS / Bonus rules)',
     ];
 
     public function component(): BelongsTo
@@ -29,6 +30,7 @@ class SalaryStructureItem extends Model
             'percent_of_gross' => rtrim(rtrim(number_format($this->amount, 2), '0'), '.').'% of Gross',
             'formula' => $this->formula,
             'balance' => 'Balance of Gross',
+            'statutory' => 'Statutory'.($this->formula ? ' on '.$this->formula : ''),
             default => '-',
         };
     }

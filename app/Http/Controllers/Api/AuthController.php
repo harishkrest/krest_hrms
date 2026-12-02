@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Company;
 use App\Models\User;
+use App\Services\SubscriptionService;
+use App\Support\Tenant;
 use App\Models\UserDevice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +18,7 @@ class AuthController extends ApiController
     public function login(Request $request)
     {
         $data = $request->validate([
+            'company_id' => 'required|string|max:12',   // the company's unique Company ID, e.g. KR482913
             'login' => 'required|string',
             'password' => 'required|string',
             'device_id' => 'required|string|max:120',
@@ -24,14 +28,29 @@ class AuthController extends ApiController
             'push_token' => 'nullable|string|max:255',
         ]);
 
-        $key = 'api-login:'.strtolower($data['login']).'|'.$request->ip();
+        $key = 'api-login:'.strtoupper($data['company_id']).'|'.strtolower($data['login']).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['login' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.']);
         }
 
-        $user = User::where('email', $data['login'])->orWhere('mobile', $data['login'])
-            ->orWhereHas('employee', fn ($q) => $q->where('employee_code', $data['login']))
-            ->first();
+        $company = Company::where('company_uid', strtoupper(trim($data['company_id'])))->first();
+        if (! $company) {
+            RateLimiter::hit($key, 300);
+            throw ValidationException::withMessages(['company_id' => 'Company ID not found.']);
+        }
+        if ($company->isSuspended()) {
+            throw ValidationException::withMessages(['company_id' => 'This company account is suspended.']);
+        }
+        if (! SubscriptionService::isUsable($company) || ! $company->subscription()?->plan?->hasModule('mobile_app')) {
+            throw ValidationException::withMessages(['company_id' => 'The mobile app is not included in your company\'s current subscription.']);
+        }
+
+        // Scoped to the company: the same email / mobile / employee code may exist in other companies.
+        Tenant::set($company);
+        $user = User::where(function ($q) use ($data) {
+            $q->where('email', $data['login'])->orWhere('mobile', $data['login'])
+              ->orWhereHas('employee', fn ($e) => $e->where('employee_code', $data['login']));
+        })->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, 300);
@@ -93,9 +112,17 @@ class AuthController extends ApiController
             'email' => $user->email,
             'role' => $user->role,
             'role_label' => $user->roleLabel(),
+            'company' => ['id' => $user->company?->company_uid, 'name' => $user->company?->name, 'logo_url' => $user->company?->logo_path ? asset('storage/'.$user->company->logo_path) : null],
             'is_manager' => $isManager,
-            'is_security' => $user->hasRole('security', 'super_admin'),
+            'is_security' => $user->hasRole('security', 'super_admin') && SubscriptionService::hasModule('gate'),
             'has_employee' => (bool) $user->employee,
+            // Plan / policy flags so the apps only show what this company has.
+            'features' => [
+                'attendance_mode' => \App\Models\AttendancePolicy::current()->mobile_mode, // qr_geofence | geofence | disabled
+                'leave' => SubscriptionService::hasModule('leave'),
+                'payroll' => SubscriptionService::hasModule('payroll'),
+                'gate' => SubscriptionService::hasModule('gate'),
+            ],
             'employee' => $user->employee?->toApiArray(),
         ];
     }

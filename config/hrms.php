@@ -13,7 +13,7 @@
 return [
 
     'roles' => [
-        'super_admin'     => 'Super Admin',
+        'super_admin'     => 'Company Admin',
         'hr_manager'      => 'HR Manager',
         'payroll_manager' => 'Payroll Manager',
         'manager'         => 'Reporting Manager',
@@ -24,10 +24,10 @@ return [
     'permissions' => [
         'hr_manager' => [
             'dashboard', 'organisation', 'configuration', 'employees', 'attendance',
-            'leave', 'shifts', 'gate', 'approvals', 'reports', 'payroll.view',
+            'leave', 'shifts', 'gate', 'approvals', 'reports', 'payroll.view', 'devices',
         ],
         'payroll_manager' => [
-            'dashboard', 'payroll', 'payroll.view', 'configuration', 'reports', 'approvals',
+            'dashboard', 'payroll', 'payroll.view', 'statutory', 'configuration', 'reports', 'approvals',
         ],
         'manager' => [
             'dashboard', 'attendance', 'leave', 'approvals', 'reports',
@@ -37,6 +37,33 @@ return [
         ],
         'employee' => [],
     ],
+
+    /*
+    | Permission module -> subscription plan module. A menu / route is shown only
+    | when the role allows it AND the company's plan includes the plan module.
+    */
+    'plan_modules' => [
+        'dashboard' => 'core', 'organisation' => 'core', 'configuration' => 'core', 'employees' => 'core',
+        'approvals' => 'core', 'reports' => 'core', 'admin' => 'core',
+        'attendance' => 'attendance', 'shifts' => 'attendance', 'leave' => 'leave',
+        'payroll' => 'payroll', 'statutory' => 'payroll',
+        'devices' => 'devices', 'qr_attendance' => 'qr_attendance',
+        'gate' => 'gate',
+    ],
+
+    // Plan modules a platform admin can tick on a plan.
+    'plan_module_labels' => [
+        'core' => 'Core HR (employees, organisation, approvals, reports)',
+        'attendance' => 'Attendance & shifts (mobile GPS)',
+        'qr_attendance' => 'Dynamic QR gate attendance',
+        'devices' => 'Attendance machine integration',
+        'leave' => 'Leave management',
+        'payroll' => 'Payroll, statutory & payslips',
+        'gate' => 'Visitor, gate pass & material pass',
+        'mobile_app' => 'Employee / manager mobile app',
+    ],
+
+    'subscription_gst_percent' => 18,
 
     'gps' => [
         // Attendance is flagged when the phone reports worse accuracy than this.

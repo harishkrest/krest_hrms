@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 
 class Visit extends Model implements Approvable
 {
+    use \App\Concerns\BelongsToCompany;
     use HasApprovals;
 
     protected $guarded = ['id'];

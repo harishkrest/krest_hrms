@@ -17,7 +17,7 @@ class DepartmentController extends MasterController
         return [
             'code' => ['label' => 'Code', 'rules' => 'required|string|max:20|unique:departments,code', 'col' => 4],
             'name' => ['label' => 'Department Name', 'rules' => 'required|string|max:120', 'col' => 8],
-            'parent_id' => ['label' => 'Parent Department', 'type' => 'select', 'col' => 6, 'rules' => 'nullable|exists:departments,id',
+            'parent_id' => ['label' => 'Parent Department', 'type' => 'select', 'col' => 6, 'rules' => 'nullable|tenant_exists:departments',
                 'options' => Department::where('company_id', $this->companyId())->pluck('name', 'id')->all()],
             'cost_centre' => ['label' => 'Cost Centre', 'rules' => 'nullable|string|max:30', 'col' => 6],
             'is_active' => ['label' => 'Active', 'type' => 'checkbox', 'col' => 4, 'default' => true],

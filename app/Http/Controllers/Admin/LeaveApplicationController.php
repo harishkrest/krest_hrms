@@ -34,8 +34,8 @@ class LeaveApplicationController extends Controller
     public function store(Request $request, LeaveService $service)
     {
         $data = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
-            'leave_type_id' => 'required|exists:leave_types,id',
+            'employee_id' => 'required|tenant_exists:employees',
+            'leave_type_id' => 'required|tenant_exists:leave_types',
             'from_date' => 'required|date',
             'to_date' => 'required|date',
             'is_half_day' => 'nullable|boolean',
@@ -77,8 +77,8 @@ class LeaveApplicationController extends Controller
     public function adjust(Request $request, LeaveService $service)
     {
         $data = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
-            'leave_type_id' => 'required|exists:leave_types,id',
+            'employee_id' => 'required|tenant_exists:employees',
+            'leave_type_id' => 'required|tenant_exists:leave_types',
             'adjusted' => 'required|numeric|between:-365,365',
         ]);
         $bal = $service->balance(Employee::find($data['employee_id']), LeaveType::find($data['leave_type_id']));

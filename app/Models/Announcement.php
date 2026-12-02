@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Announcement extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     protected $guarded = ['id'];
     protected $casts = ['publish_on' => 'date', 'expire_on' => 'date'];
 

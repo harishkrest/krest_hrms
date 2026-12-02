@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     public $timestamps = false;
     protected $guarded = ['id'];
     protected $casts = ['old_values' => 'array', 'new_values' => 'array', 'created_at' => 'datetime'];

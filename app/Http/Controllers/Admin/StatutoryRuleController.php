@@ -36,7 +36,7 @@ class StatutoryRuleController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'code' => 'required|in:PF,ESI,PT,LWF',
+            'code' => 'required|in:PF,ESI,PT,LWF,TDS,BONUS',
             'state' => 'nullable|required_if:code,PT|required_if:code,LWF|string|max:60',
             'config' => 'required|string',
             'effective_from' => 'required|date',
@@ -46,7 +46,8 @@ class StatutoryRuleController extends Controller
         if (! is_array($config)) {
             throw ValidationException::withMessages(['config' => 'Config must be valid JSON.']);
         }
-        $required = ['PF' => ['employee_rate', 'employer_rate', 'wage_ceiling'], 'ESI' => ['employee_rate', 'employer_rate', 'gross_limit'], 'PT' => ['slabs'], 'LWF' => []][$data['code']];
+        $required = ['PF' => ['employee_rate', 'wage_ceiling'], 'ESI' => ['employee_rate', 'employer_rate', 'gross_limit'], 'PT' => ['slabs'],
+            'LWF' => ['deduct_months', 'employee', 'employer'], 'TDS' => ['regimes'], 'BONUS' => ['rate']][$data['code']];
         foreach ($required as $k) {
             if (! array_key_exists($k, $config)) {
                 throw ValidationException::withMessages(['config' => "Config for {$data['code']} needs '{$k}'."]);

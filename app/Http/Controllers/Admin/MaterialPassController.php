@@ -30,8 +30,8 @@ class MaterialPassController extends Controller
     {
         $data = $request->validate([
             'pass_type' => 'required|in:'.implode(',', array_keys(config('hrms.material_pass_types'))),
-            'branch_id' => 'nullable|exists:branches,id',
-            'employee_id' => 'required|exists:employees,id',
+            'branch_id' => 'nullable|tenant_exists:branches',
+            'employee_id' => 'required|tenant_exists:employees',
             'vendor_name' => 'nullable|string|max:120',
             'vehicle_number' => 'nullable|string|max:20',
             'destination' => 'nullable|string|max:150',

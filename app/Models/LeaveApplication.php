@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveApplication extends Model implements Approvable
 {
+    use \App\Concerns\BelongsToCompany;
     use HasApprovals;
 
     protected $guarded = ['id'];

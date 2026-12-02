@@ -24,7 +24,7 @@ class HolidayController extends MasterController
         return [
             'date' => ['label' => 'Date', 'type' => 'date', 'rules' => 'required|date', 'col' => 4],
             'name' => ['label' => 'Holiday', 'rules' => 'required|string|max:80', 'col' => 8],
-            'branch_id' => ['label' => 'Branch (blank = all branches)', 'type' => 'select', 'col' => 8, 'rules' => 'nullable|exists:branches,id',
+            'branch_id' => ['label' => 'Branch (blank = all branches)', 'type' => 'select', 'col' => 8, 'rules' => 'nullable|tenant_exists:branches',
                 'options' => Branch::where('company_id', $this->companyId())->pluck('name', 'id')->all()],
             'is_optional' => ['label' => 'Optional / restricted holiday', 'type' => 'checkbox', 'col' => 4],
         ];

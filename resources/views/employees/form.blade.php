@@ -6,6 +6,11 @@
     $e = $employee;
     $opt = fn ($c, $label = 'name') => $c->mapWithKeys(fn ($x) => [$x->id => is_callable($label) ? $label($x) : $x->{$label}])->all();
 @endphp
+@if (! $e->exists && $seatsLeft <= 0)
+    <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> Your subscription's employee limit is reached. <a href="{{ route('subscription.show') }}">Upgrade the plan</a> to add employees.</div>
+@elseif (! $e->exists && $seatsLeft <= 5)
+    <div class="alert alert-warning py-2 small">Only {{ $seatsLeft }} employee seat(s) left on your plan.</div>
+@endif
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="page-title">{{ $e->exists ? 'Edit Employee · '.$e->employee_code : 'Add Employee' }}</h1>
     <a href="{{ $e->exists ? route('employees.show', $e) : route('employees.index') }}" class="btn btn-light btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
@@ -15,7 +20,7 @@
     @csrf
     @if ($e->exists) @method('PUT') @endif
 
-    <div class="card">
+    <div class="card entry-screen">
         <div class="card-header p-0">
             <ul class="nav nav-tabs card-header-tabs m-0 px-3 pt-2" role="tablist">
                 @foreach (['personal' => 'Personal', 'employment' => 'Employment', 'statutory' => 'Statutory & Bank', 'attendance' => 'Attendance Rules'] + ($e->exists ? [] : ['salary' => 'Salary & Login']) as $k => $l)
@@ -33,6 +38,7 @@
                 </div>
                 <div class="col-md-10"><div class="row g-3">
                     <x-field name="employee_code" label="Employee ID" :value="$e->employee_code" required col="3"/>
+                    <x-field name="biometric_code" label="Biometric / machine code" :value="$e->biometric_code" col="3" help="Enrolment ID on the attendance machine"/>
                     <x-field name="first_name" label="First Name" :value="$e->first_name" required col="3"/>
                     <x-field name="middle_name" label="Middle Name" :value="$e->middle_name" col="3"/>
                     <x-field name="last_name" label="Last Name" :value="$e->last_name" col="3"/>
@@ -111,10 +117,15 @@
             {{-- SALARY + LOGIN (create only) --}}
             @unless ($e->exists)
             <div class="tab-pane fade" id="tab-salary"><div class="row g-3">
-                <x-field name="salary_structure_id" label="Salary Structure" :options="$opt($structures)" help="Blank = grade's default structure" id="structureSelect"/>
-                <x-field name="monthly_gross" label="Monthly Gross (₹)" type="number" step="0.01" id="grossInput"/>
-                <x-field name="annual_ctc" label="Annual CTC (₹)" type="number" step="0.01" help="Validated against the grade salary band"/>
-                <div class="col-12"><div id="salaryPreview" class="small"></div></div>
+                <x-field name="salary_structure_id" label="Salary Structure" :options="$opt($structures)" help="Auto-selected from grade / designation / department mapping" col="4"/>
+                <x-field name="monthly_gross" label="Monthly Gross (₹)" type="number" step="0.01" col="3"/>
+                <x-field name="annual_ctc" label="Annual CTC (₹)" type="number" step="0.01" col="3" help="Validated against the grade band"/>
+                <x-field name="pf_on_actual_wages" label="PF on actual wages (no ceiling)" type="checkbox" col="2"/>
+                <div class="col-12">
+                    <fieldset class="cres-group mb-0"><legend>Customise components for this employee</legend>
+                        @include('employees._salary_components', ['structures' => $structures->load('items.component'), 'components' => $components, 'overrides' => null, 'employeeId' => null, 'formId' => 'salCreate'])
+                    </fieldset>
+                </div>
                 <div class="col-12"><hr class="my-1"><h6 class="mb-0">Mobile app / web login</h6></div>
                 <x-field name="create_login" label="Create login for this employee" type="checkbox" :value="true" col="12"/>
                 <x-field name="login_email" label="Login Email" type="email"/>
@@ -133,19 +144,6 @@
 
 @push('scripts')
 <script>
-// Live salary breakdown from the structure (create screen).
-const s = document.getElementById('structureSelect'), g = document.getElementById('grossInput'), out = document.getElementById('salaryPreview');
-async function preview() {
-    if (!s || !g || !s.value || !g.value) { if (out) out.innerHTML = ''; return; }
-    const r = await fetch(`{{ url('salary-structures') }}/${s.value}/preview?gross=${g.value}`, { headers: { Accept: 'application/json' } });
-    const d = await r.json();
-    const ctc = document.querySelector('[name=annual_ctc]');
-    if (ctc && !ctc.value) ctc.value = (g.value * 12).toFixed(2);
-    out.innerHTML = '<table class="table table-sm w-auto"><thead><tr><th>Component</th><th class="text-end">Monthly</th><th class="text-end">Annual</th></tr></thead><tbody>' +
-        d.rows.map(r => `<tr><td>${r.name}</td><td class="text-end">₹${r.monthly.toLocaleString('en-IN')}</td><td class="text-end">₹${r.annual.toLocaleString('en-IN')}</td></tr>`).join('') +
-        `<tr class="fw-bold"><td>Total</td><td class="text-end">₹${d.total.toLocaleString('en-IN')}</td><td class="text-end">₹${(d.total * 12).toLocaleString('en-IN')}</td></tr></tbody></table>`;
-}
-s?.addEventListener('change', preview); g?.addEventListener('input', preview);
 // Show the first tab that has a validation error.
 document.querySelector('.is-invalid')?.closest('.tab-pane') && bootstrap.Tab.getOrCreateInstance(
     document.querySelector(`[data-bs-target="#${document.querySelector('.is-invalid').closest('.tab-pane').id}"]`)).show();

@@ -31,7 +31,7 @@ class GradeController extends MasterController
             'level' => ['label' => 'Level', 'type' => 'number', 'rules' => 'required|integer|min:1|max:99', 'col' => 3],
             'min_salary' => ['label' => 'Min Annual CTC (₹)', 'type' => 'number', 'rules' => 'required|numeric|min:0', 'col' => 4],
             'max_salary' => ['label' => 'Max Annual CTC (₹)', 'type' => 'number', 'rules' => 'required|numeric|gte:min_salary', 'col' => 4],
-            'salary_structure_id' => ['label' => 'Default Salary Structure', 'type' => 'select', 'col' => 4, 'rules' => 'nullable|exists:salary_structures,id',
+            'salary_structure_id' => ['label' => 'Default Salary Structure', 'type' => 'select', 'col' => 4, 'rules' => 'nullable|tenant_exists:salary_structures',
                 'options' => SalaryStructure::where('company_id', $this->companyId())->pluck('name', 'id')->all()],
             'expense_approval_limit' => ['label' => 'Expense Approval Limit (₹)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0', 'col' => 4],
             'travel_class' => ['label' => 'Travel Class', 'type' => 'select', 'col' => 4, 'rules' => 'nullable',

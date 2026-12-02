@@ -71,10 +71,16 @@ class ApprovalService
 
     private function openNextLevel(Approvable&Model $item, int $companyId, int $afterLevel): void
     {
-        $levels = ApprovalWorkflow::where('company_id', $companyId)
+        $base = ApprovalWorkflow::where('company_id', $companyId)
             ->where('module', $item->approvalModule())
-            ->where('is_active', true)
-            ->where('level', '>', $afterLevel)
+            ->where('is_active', true);
+
+        // Leave: a leave type may have its own approval chain; otherwise the generic leave chain applies.
+        $leaveTypeId = $item instanceof \App\Models\LeaveApplication ? $item->leave_type_id : null;
+        $scoped = $leaveTypeId && (clone $base)->where('leave_type_id', $leaveTypeId)->exists();
+        $base->when($scoped, fn ($q) => $q->where('leave_type_id', $leaveTypeId), fn ($q) => $q->whereNull('leave_type_id'));
+
+        $levels = $base->where('level', '>', $afterLevel)
             ->orderBy('level')
             ->get()
             ->filter(fn ($w) => $w->min_value === null || $item->approvalValue() >= $w->min_value);
@@ -126,6 +132,9 @@ class ApprovalService
 
     private function companyIdOf(Model $item): int
     {
+        if (! empty($item->company_id)) {
+            return (int) $item->company_id;
+        }
         if ($item instanceof Approvable && $item->approvalRequester()) {
             return $item->approvalRequester()->company_id;
         }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Shift extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     use Auditable;
 
     protected $guarded = ['id'];

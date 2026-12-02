@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 
 class Employee extends Model
 {
+    use \App\Concerns\BelongsToCompany;
     use Auditable, SoftDeletes;
 
     protected $guarded = ['id'];
@@ -30,7 +31,6 @@ class Employee extends Model
 
     // ---- relations -------------------------------------------------------
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function department(): BelongsTo { return $this->belongsTo(Department::class); }
     public function designation(): BelongsTo { return $this->belongsTo(Designation::class); }
