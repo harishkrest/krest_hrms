@@ -1,0 +1,27 @@
+name: FTP Test (read-only)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Can we log in? Where does the FTP account land?
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+        run: |
+          curl -v --list-only --ftp-pasv --connect-timeout 30 \
+            "ftp://$FTP_HOST/" --user "$FTP_USER:$FTP_PASS"
+
+      - name: 2. Does the FTP_DIR folder exist?
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+          FTP_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          curl --list-only --ftp-pasv --connect-timeout 30 \
+            "ftp://${FTP_HOST}${FTP_DIR}" --user "$FTP_USER:$FTP_PASS"
