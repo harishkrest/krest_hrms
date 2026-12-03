@@ -1,8 +1,9 @@
-name: Deploy
+name: Deploy (single file test)
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -10,28 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'        # use the PHP version your hosting runs
-          extensions: mbstring, pdo_mysql, bcmath, intl
-          coverage: none
+      - name: Stage only my.php
+        run: |
+          mkdir -p _deploy
+          cp public/my.php _deploy/my.php
 
-      - name: Install dependencies
-        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
-
-      - name: Upload to server via FTP
+      - name: Upload my.php via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
-          server-dir: ${{ secrets.FTP_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .env
-            storage/**
-            bootstrap/cache/*.php
-            node_modules/**
-            tests/**
-            vendor/**
+          server-dir: /krest_hrms/
+          local-dir: ./_deploy/
+          state-name: .ftp-test-state.json
