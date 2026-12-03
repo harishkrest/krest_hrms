@@ -1,4 +1,4 @@
-name: Deploy (debug)
+name: Deploy
 
 on:
   push:
@@ -11,36 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check repo structure
-        run: |
-          echo "--- repo root ---"
-          ls -la
-          echo "--- public folder ---"
-          ls -la public || echo "public folder NOT FOUND"
-
-      - name: Stage only my.php
-        run: |
-          mkdir -p _deploy
-          cp public/my.php _deploy/my.php
-          echo "--- staged files ---"
-          ls -la _deploy
-
-      - name: Show what the FTP login sees
-        env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          FTP_PASS: ${{ secrets.FTP_PASS }}
-        run: |
-          echo "--- FTP root listing ---"
-          curl -sS --list-only "ftp://$FTP_HOST/" --user "$FTP_USER:$FTP_PASS" || echo "FTP login FAILED"
-
-      - name: Upload my.php via FTP
+      - name: Upload public folder via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
           server-dir: ./krest_hrms/
-          local-dir: ./_deploy/
-          state-name: .ftp-test-state-v2.json
-          log-level: verbose
+          local-dir: ./public/
+          state-name: .ftp-deploy-sync-state.json
+          dry-run: true
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
