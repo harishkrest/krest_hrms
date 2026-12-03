@@ -11,16 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Upload public folder via FTP
+      - name: Deploy repo to krest_hrms
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
           server-dir: ./krest_hrms/
-          local-dir: ./public/
+          local-dir: ./
           state-name: .ftp-deploy-sync-state.json
           exclude: |
             **/.git*
             **/.git*/**
+            .github/**
             **/node_modules/**
+            vendor/**
+            .env
+            .env.example
+            README.md
+            *.sql.zip
